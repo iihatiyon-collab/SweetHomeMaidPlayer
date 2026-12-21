@@ -7,6 +7,7 @@
 namespace win_filesystem
 {
 	bool CreateFilePathList(const wchar_t* pwzFolderPath, const wchar_t* pwzFileExtension, std::vector<std::wstring>& paths);
+	bool CreateFilePathListFromJson(const wchar_t* pwzJsonFilePath, std::vector<std::wstring>& paths);
 	void GetFolderListAndIndex(const std::wstring& wstrFolderPath, std::vector<std::wstring>& folders, size_t* nIndex);
 	std::string LoadFileAsString(const wchar_t* pwzFilePath);
 	std::wstring GetCurrentProcessPath();

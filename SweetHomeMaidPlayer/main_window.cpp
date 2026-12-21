@@ -671,18 +671,27 @@ void CMainWindow::CreateMessgaeList(const wchar_t* pwzCardId, const wchar_t* pwz
 
 	UpdateText();
 }
-/*再生画像群設定*/
+/* 再生画像群設定*/
 void CMainWindow::SetImages(const wchar_t* pwzImageFolderPath)
 {
 	std::vector<std::wstring> imageFiles;
-	bool bRet = win_filesystem::CreateFilePathList(pwzImageFolderPath, L".jpg", imageFiles);
+	std::wstring wstrJsonPath = std::wstring(pwzImageFolderPath) + L"\\playlist.json";
+
+	// 1. まず画像フォルダ内の playlist.json から読み込みを試みる
+	bool bRet = win_filesystem::CreateFilePathListFromJson(wstrJsonPath.c_str(), imageFiles);
+
+	// 2. playlist.json が無い・失敗した場合は従来の連番読み込みを行う
+	if (!bRet)
+	{
+		bRet = win_filesystem::CreateFilePathList(pwzImageFolderPath, L".jpg", imageFiles);
+	}
+
 	if (bRet && m_pScenePlayer != nullptr)
 	{
 		m_bPlayReady = m_pScenePlayer->SetFiles(imageFiles);
 	}
-
 	ChangeWindowTitle(m_bPlayReady ? pwzImageFolderPath : nullptr);
-}
+}		
 /*再描画要求*/
 void CMainWindow::UpdateScreen()
 {

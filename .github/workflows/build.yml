@@ -17,14 +17,14 @@ jobs:
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -property installationPath
           $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
-          $proc = Start-Process -FilePath $installer -ArgumentList "modify", "--installPath", "`"$vsPath`"", "--add", "Microsoft.VisualStudio.Component.VC.ATL", "--add", "Microsoft.VisualStudio.Component.VC.ATLMFC", "--includeRecommended", "--quiet", "--norestart", "--nocache" -Wait -PassThru
-          Write-Host "Installer exit code: $($proc.ExitCode)"
+          Start-Process -FilePath $installer -ArgumentList "modify", "--installPath", "`"$vsPath`"", "--add", "Microsoft.VisualStudio.Component.VC.ATL", "--add", "Microsoft.VisualStudio.Component.VC.ATLMFC", "--includeRecommended", "--quiet", "--norestart", "--nocache" -Wait
 
-      - name: Download nlohmann/json.hpp
+      - name: Setup nlohmann-json via vcpkg
         shell: pwsh
         run: |
+          vcpkg install nlohmann-json:x64-windows
           New-Item -ItemType Directory -Force -Path "SweetHomeMaidPlayer\deps\nlohmann"
-          Invoke-WebRequest -Uri "https://githubusercontent.com" -OutFile "SweetHomeMaidPlayer\deps\nlohmann\json.hpp"
+          Copy-Item "C:\vcpkg\installed\x64-windows\include\nlohmann\json.hpp" -Destination "SweetHomeMaidPlayer\deps\nlohmann\json.hpp"
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2

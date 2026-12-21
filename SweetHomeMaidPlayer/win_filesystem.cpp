@@ -1,4 +1,5 @@
-﻿
+﻿#include "deps/nlohmann/json.hpp"
+#include "win_text.h"
 #include <Windows.h>
 #include <shlwapi.h>
 
@@ -158,3 +159,54 @@ std::wstring win_filesystem::GetCurrentProcessPath()
 	std::wstring::size_type nPos = std::wstring(pwzPath).find_last_of(L"\\/");
 	return std::wstring(pwzPath).substr(0, nPos);
 }
+
+/* JSON配列順にファイル一覧作成（ワイルドカード対応） */
+bool win_filesystem::CreateFilePathListFromJson(const wchar_t* pwzJsonFilePath, std::vector<std::wstring>& paths)
+{
+    if (pwzJsonFilePath == nullptr) return false;
+    paths.clear();
+
+    std::wstring wstrJsonPath = pwzJsonFilePath;
+    std::wstring wstrParent;
+    size_t nPos = wstrJsonPath.find_last_of(L"\\/");
+    if (nPos != std::wstring::npos)
+    {
+        wstrParent = wstrJsonPath.substr(0, nPos + 1);
+    }
+
+    std::string strFile = win_filesystem::LoadFileAsString(pwzJsonFilePath);
+    if (strFile.empty()) return false;
+
+    try
+    {
+        nlohmann::json nlJson = nlohmann::json::parse(strFile);
+
+        // JSONが {"frames": [...]} 形式でも、直接 [...] 配列だけの形式でも対応
+        const nlohmann::json& jArray = nlJson.is_array() ? nlJson : nlJson.at("frames");
+
+        for (const auto& item : jArray)
+        {
+            if (!item.is_string()) continue;
+
+            std::wstring wstrPattern = wstrParent + win_text::WidenUtf8(item.get<std::string>());
+
+            WIN32_FIND_DATAW sFindData{};
+            HANDLE hFind = ::FindFirstFileW(wstrPattern.c_str(), &sFindData);
+            if (hFind != INVALID_HANDLE_VALUE)
+            {
+                if (!(sFindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+                {
+                    paths.push_back(wstrParent + sFindData.cFileName);
+                }
+                ::FindClose(hFind);
+            }
+        }
+    }
+    catch (const nlohmann::json::exception&)
+    {
+        return false;
+    }
+
+    return !paths.empty();
+}
+

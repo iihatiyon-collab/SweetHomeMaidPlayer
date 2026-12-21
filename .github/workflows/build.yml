@@ -17,23 +17,24 @@ jobs:
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -property installationPath
           $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
-          Start-Process -FilePath $installer -ArgumentList "modify", "--installPath", "`"$vsPath`"", "--add", "Microsoft.VisualStudio.Component.VC.ATL", "--add", "Microsoft.VisualStudio.Component.VC.ATLMFC", "--includeRecommended", "--quiet", "--norestart", "--nocache" -Wait
+          Start-Process -FilePath $installer -ArgumentList "modify", "--installPath", "`"$vsPath`"", "--add", "Microsoft.VisualStudio.Component.VC.v143.ATL", "--add", "Microsoft.VisualStudio.Component.VC.ATL", "--quiet", "--norestart", "--nocache" -Wait
 
       - name: Setup nlohmann-json via vcpkg
         shell: pwsh
         run: |
           vcpkg install nlohmann-json:x64-windows
-          New-Item -ItemType Directory -Force -Path "SweetHomeMaidPlayer\deps\nlohmann"
-          Copy-Item "C:\vcpkg\installed\x64-windows\include\nlohmann\json.hpp" -Destination "SweetHomeMaidPlayer\deps\nlohmann\json.hpp"
+          New-Item -ItemType Directory -Force -Path "SweetHomeMaidPlayer\deps"
+          Copy-Item -Recurse "C:\vcpkg\installed\x64-windows\include\nlohmann" -Destination "SweetHomeMaidPlayer\deps\"
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2
 
       - name: Build solution
-        run: msbuild SweetHomeMaidPlayer.sln /p:Configuration=Release /p:Platform=x64
+        run: msbuild SweetHomeMaidPlayer.sln /p:Configuration=Release /p:Platform=x64 /p:AdditionalIncludeDirectories="$(Get-Location)\SweetHomeMaidPlayer\deps"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: SweetHomeMaidPlayer-exe
           path: x64/Release/*.exe
+

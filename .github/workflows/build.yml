@@ -17,7 +17,7 @@ jobs:
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -property installationPath
           $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
-          Start-Process -FilePath $installer -ArgumentList "modify", "--installPath", "`"$vsPath`"", "--add", "Microsoft.VisualStudio.Workload.VCTools", "--includeRecommended", "--add", "Microsoft.VisualStudio.Component.VC.ATL", "--add", "Microsoft.VisualStudio.Component.VC.ATLMFC", "--add", "Microsoft.VisualStudio.Component.VC.v143.ATL", "--quiet", "--norestart", "--nocache" -Wait
+          Start-Process -FilePath $installer -ArgumentList "modify", "--installPath", "`"$vsPath`"", "--add", "Microsoft.VisualStudio.Workload.VCTools", "--includeRecommended", "--add", "Microsoft.VisualStudio.Component.VC.ATL", "--add", "Microsoft.VisualStudio.Component.VC.ATLMFC", "--quiet", "--norestart", "--nocache" -Wait
 
       - name: Setup nlohmann-json via vcpkg
         shell: pwsh
@@ -26,21 +26,29 @@ jobs:
           New-Item -ItemType Directory -Force -Path "SweetHomeMaidPlayer\deps"
           Copy-Item -Recurse "C:\vcpkg\installed\x64-windows\include\nlohmann" -Destination "SweetHomeMaidPlayer\deps\"
 
-      - name: Configure Include and Lib Paths
+      - name: Inject Paths via Directory.Build.props
         shell: pwsh
         run: |
           $depsPath = "$(Get-Location)\SweetHomeMaidPlayer\deps"
           $atlHeader = Get-ChildItem -Path "C:\Program Files\Microsoft Visual Studio" -Filter "atlbase.h" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($atlHeader) {
-            $atlInc = $atlHeader.DirectoryName
-            $atlLib = $atlInc -replace "\\include$", "\lib\x64"
-            Write-Host "Found ATL at: $atlInc"
-            echo "INCLUDE=$depsPath;$atlInc;$env:INCLUDE" | Out-File -FilePath $env:GITHUB_ENV -Append
-            echo "LIB=$atlLib;$env:LIB" | Out-File -FilePath $env:GITHUB_ENV -Append
-          } else {
-            Write-Host "atlbase.h still not found!"
-            echo "INCLUDE=$depsPath;$env:INCLUDE" | Out-File -FilePath $env:GITHUB_ENV -Append
-          }
+          $atlInc = $atlHeader.DirectoryName
+          $atlLib = $atlInc -replace "\\include$", "\lib\x64"
+          Write-Host "Injecting ATL Inc: $atlInc"
+          Write-Host "Injecting ATL Lib: $atlLib"
+          
+          $propsContent = @"
+          <Project>
+            <ItemDefinitionGroup>
+              <ClCompile>
+                <AdditionalIncludeDirectories>$depsPath;$atlInc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+              </ClCompile>
+              <Link>
+                <AdditionalLibraryDirectories>$atlLib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+              </Link>
+            </ItemDefinitionGroup>
+          </Project>
+          "@
+          Set-Content -Path "Directory.Build.props" -Value $propsContent -Encoding UTF8
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2

@@ -1,15 +1,29 @@
 name: Build Windows App
 
 on:
-  workflow_dispatch: # 手動で実行できるようにする設定
+  workflow_dispatch:
 
 jobs:
   build:
-    runs-on: windows-latest # Windows環境を使用
+    runs-on: windows-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install C++ ATL component
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -property installationPath
+          $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
+          Start-Process -FilePath $installer -ArgumentList "modify", "--installPath", "`"$vsPath`"", "--add", "Microsoft.VisualStudio.Component.VC.ATL", "--quiet", "--norestart", "--nocache" -Wait
+
+      - name: Download nlohmann/json.hpp
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "SweetHomeMaidPlayer\deps\nlohmann"
+          Invoke-WebRequest -Uri "https://github.com" -OutFile "SweetHomeMaidPlayer\deps\nlohmann\json.hpp"
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2

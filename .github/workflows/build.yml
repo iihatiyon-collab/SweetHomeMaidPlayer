@@ -17,13 +17,14 @@ jobs:
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -property installationPath
           $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
-          Start-Process -FilePath $installer -ArgumentList "modify", "--installPath", "`"$vsPath`"", "--add", "Microsoft.VisualStudio.Component.VC.ATL", "--quiet", "--norestart", "--nocache" -Wait
+          $proc = Start-Process -FilePath $installer -ArgumentList "modify", "--installPath", "`"$vsPath`"", "--add", "Microsoft.VisualStudio.Component.VC.ATL", "--add", "Microsoft.VisualStudio.Component.VC.ATLMFC", "--includeRecommended", "--quiet", "--norestart", "--nocache" -Wait -PassThru
+          Write-Host "Installer exit code: $($proc.ExitCode)"
 
       - name: Download nlohmann/json.hpp
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "SweetHomeMaidPlayer\deps\nlohmann"
-          Invoke-WebRequest -Uri "https://github.com" -OutFile "SweetHomeMaidPlayer\deps\nlohmann\json.hpp"
+          Invoke-WebRequest -Uri "https://githubusercontent.com" -OutFile "SweetHomeMaidPlayer\deps\nlohmann\json.hpp"
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2

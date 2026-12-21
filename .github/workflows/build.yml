@@ -1,0 +1,24 @@
+name: Build Windows App
+
+on:
+  workflow_dispatch: # 手動で実行できるようにする設定
+
+jobs:
+  build:
+    runs-on: windows-latest # Windows環境を使用
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build solution
+        run: msbuild SweetHomeMaidPlayer.sln /p:Configuration=Release /p:Platform=x64
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SweetHomeMaidPlayer-exe
+          path: x64/Release/*.exe
